@@ -1,0 +1,42 @@
+{
+  "name": "@seedance/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript client for BytePlus Seedance 2.0 and 2.5 video generation APIs (task-type validation, retry, multimodal references, keyframes, editing, extension).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "seedance",
+    "byteplus",
+    "modelark",
+    "video-generation",
+    "ai",
+    "text-to-video",
+    "image-to-video",
+    "sdk"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.8.6",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.9"
+  }
+}
