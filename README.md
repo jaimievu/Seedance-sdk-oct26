@@ -19,9 +19,9 @@ npm i @seedance/sdk
 From a git URL (private / pre-publish):
 
 ```bash
-npm i "git+https://<your-host>/<you>/seedance-sdk.git"
+npm i "git+https://github.com/jaimievu/Seedance-sdk-aug26.git"
 # or a specific tag/commit
-npm i "git+https://<your-host>/<you>/seedance-sdk.git#v0.1.0"
+npm i "git+https://github.com/jaimievu/Seedance-sdk-aug26.git#v0.1.0"
 ```
 
 ## Quick start — Seedance 2.5

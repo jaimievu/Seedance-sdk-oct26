@@ -20,7 +20,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/your-org/seedance-sdk"
+Homepage = "https://github.com/jaimievu/Seedance-sdk-aug26"
 
 [tool.setuptools.packages.find]
 where = ["src"]

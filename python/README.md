@@ -15,7 +15,7 @@ pip install seedance-preflight
 Or straight from git (pre-publish / private):
 
 ```bash
-pip install "git+https://github.com/your-org/seedance-sdk.git#subdirectory=python"
+pip install "git+https://github.com/jaimievu/Seedance-sdk-aug26.git#subdirectory=python"
 ```
 
 ## Use it — one line before your existing call
