@@ -117,7 +117,7 @@ export type TaskType25 =
 const EDIT_TRIGGERS = [
   /\bedit(?:s|ed|ing)?\s+(?:the\s+)?video\b/i,
   /\bvideo\s+edit(?:s|ing)?\b/i,
-  /\b(?:add|adds|adding)\b/i,
+  /\b(?:add|adds|adding|insert|inserts|inserting)\b/i,
   /\b(?:delete|deletes|deleting|remove|removes|removing)\b/i,
   /\b(?:modify|modifies|modifying|replace|replaces|replacing|change|changes|changing|redraw|repair|repaint)\b/i,
   /编辑视频|添加|删除|修改|替换|替代|重绘|修复/,
@@ -131,6 +131,39 @@ const EXTEND_TRIGGERS = [
 
 function anyMatch(text: string, patterns: RegExp[]): boolean {
   return patterns.some((p) => p.test(text))
+}
+
+// ─── omni_reference_task_type ──────────────────────────────────────────────
+// Seedance 2.5 ONLY (the doc's "Supported models" list names 2.5 alone — not
+// the 2.0 series). Declaring the subtask up front is documented to move
+// constraint validation from asynchronous (task accepted, then fails once the
+// queue picks it up) to synchronous at submit time.
+//
+// CAVEAT, verified 2026-08-12 against a live 2.5 endpoint: the server currently
+// IGNORES this field. A request with omni_reference_task_type='edit', no
+// reference_video, ratio='16:9' and duration=4 — three simultaneous constraint
+// violations — was accepted, ran, and succeeded. Do not rely on server-side
+// enforcement; validate25() below is the real gate.
+export const OMNI_TASK_TYPES_25 = ['auto', 'reference', 'edit', 'extend'] as const
+export type OmniTaskType25 = (typeof OMNI_TASK_TYPES_25)[number]
+
+/**
+ * Map an internally classified task type onto the wire value for
+ * `omni_reference_task_type`. Returns undefined for task types outside the
+ * omni-reference family: text-to-video has no reference assets, and
+ * first/last-frame generation is driven by `content.role` instead.
+ */
+export function omniTaskTypeFor(taskType: TaskType25): OmniTaskType25 | undefined {
+  switch (taskType) {
+    case 'reference_to_video':
+      return 'reference'
+    case 'video_edit':
+      return 'edit'
+    case 'video_extend':
+      return 'extend'
+    default:
+      return undefined
+  }
 }
 
 /**
@@ -173,6 +206,13 @@ export interface SeedanceTaskInput25 {
   assetIdField?: string
   /** Override model id (defaults to the client's configured model). */
   model?: string
+  /**
+   * Declare the omni-reference subtask instead of letting the client derive it
+   * from `classifyTask25`. Seedance 2.5 only. Pass 'auto' to have the model
+   * decide server-side. Note the server currently ignores this field — see the
+   * caveat on OMNI_TASK_TYPES_25.
+   */
+  omniReferenceTaskType?: OmniTaskType25
 }
 
 export class SeedanceValidationError extends Error {
@@ -253,6 +293,36 @@ export function validate25(input: SeedanceTaskInput25): { taskType: TaskType25 }
   void vids // referenced above for cap check; kept for future rules
 
   if (input.draft) v.push('draft mode is not supported on Seedance 2.5')
+
+  // The API reference lists `seed` and `camera_fixed` as supported on Seedance
+  // 1.5 pro / 1.0 pro / 1.0 pro fast only. Both are accepted by the endpoint
+  // and silently discarded on 2.5, which reads as a client bug rather than a
+  // model limitation — so reject them here, matching how `draft` is handled.
+  //
+  // seed verified 2026-08-12: two runs, identical prompt and parameters, both
+  // seed=12345, produced unrelated scenes (2,661,673 B vs 3,292,092 B).
+  if (input.seed !== undefined) {
+    v.push(
+      'seed is not supported on Seedance 2.5 (accepted but ignored by the API; ' +
+        'supported on 1.5 pro / 1.0 pro / 1.0 pro fast only) — omit it, or use a 1.x model ' +
+        'if you need reproducibility',
+    )
+  }
+  if (input.cameraFixed !== undefined) {
+    v.push(
+      'camera_fixed is not supported on Seedance 2.5 (supported on 1.5 pro / 1.0 pro / ' +
+        '1.0 pro fast only) — express a locked camera in the prompt instead',
+    )
+  }
+
+  if (
+    input.omniReferenceTaskType !== undefined &&
+    !OMNI_TASK_TYPES_25.includes(input.omniReferenceTaskType)
+  ) {
+    v.push(
+      `invalid omni_reference_task_type ${input.omniReferenceTaskType}; must be one of ${OMNI_TASK_TYPES_25.join(', ')}`,
+    )
+  }
 
   if (v.length) throw new SeedanceValidationError(v)
   return { taskType }

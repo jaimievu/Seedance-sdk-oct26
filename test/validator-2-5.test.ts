@@ -4,8 +4,10 @@ import {
   CAPS_25,
   SEEDANCE_25_MODEL_ID,
   SeedanceValidationError,
+  OMNI_TASK_TYPES_25,
   classifyTask25,
   kindForRole,
+  omniTaskTypeFor,
   validate25,
   type SeedanceRef25,
 } from '../src/validator-2-5.js'
@@ -155,5 +157,58 @@ describe('model id + auto duration constants', () => {
   })
   it('AUTO_DURATION_25 is -1', () => {
     expect(AUTO_DURATION_25).toBe(-1)
+  })
+})
+
+describe('omni_reference_task_type', () => {
+  const vid: SeedanceRef25[] = [{ url: url(1, 'mp4'), role: 'reference_video' }]
+
+  it('maps reference_to_video to reference', () => {
+    expect(omniTaskTypeFor('reference_to_video')).toBe('reference')
+  })
+  it('maps video_edit to edit', () => {
+    expect(omniTaskTypeFor('video_edit')).toBe('edit')
+  })
+  it('maps video_extend to extend', () => {
+    expect(omniTaskTypeFor('video_extend')).toBe('extend')
+  })
+  it('is undefined outside the omni-reference family', () => {
+    expect(omniTaskTypeFor('text_to_video')).toBeUndefined()
+    expect(omniTaskTypeFor('first_last_frame')).toBeUndefined()
+  })
+  it('accepts every documented value', () => {
+    for (const t of OMNI_TASK_TYPES_25) {
+      expect(() =>
+        validate25({ prompt: 'A dog runs on a beach', omniReferenceTaskType: t }),
+      ).not.toThrow()
+    }
+  })
+  it('rejects an unknown value', () => {
+    expect(() =>
+      validate25({
+        prompt: 'A dog runs on a beach',
+        // @ts-expect-error deliberately invalid
+        omniReferenceTaskType: 'restyle',
+      }),
+    ).toThrow(SeedanceValidationError)
+  })
+  it('treats insert as an editing trigger', () => {
+    expect(classifyTask25('Insert a second dog into @Video1', vid)).toBe('video_edit')
+  })
+})
+
+describe('parameters unsupported on 2.5', () => {
+  it('rejects seed (accepted but ignored by the API)', () => {
+    expect(() => validate25({ prompt: 'A dog runs on a beach', seed: 12345 })).toThrow(
+      /seed is not supported on Seedance 2\.5/,
+    )
+  })
+  it('rejects camera_fixed', () => {
+    expect(() => validate25({ prompt: 'A dog runs on a beach', cameraFixed: true })).toThrow(
+      /camera_fixed is not supported on Seedance 2\.5/,
+    )
+  })
+  it('still allows a request that sets neither', () => {
+    expect(() => validate25({ prompt: 'A dog runs on a beach' })).not.toThrow()
   })
 })

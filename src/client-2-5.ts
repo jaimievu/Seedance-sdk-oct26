@@ -5,6 +5,7 @@ import {
   AUTO_DURATION_25,
   SEEDANCE_25_MODEL_ID,
   kindForRole,
+  omniTaskTypeFor,
   validate25,
   type RefKind25,
   type RefRole25,
@@ -130,14 +131,18 @@ export class Seedance25 {
     opt('outputFormat', 'output_format')
     opt('generateAudio', 'generate_audio')
     opt('watermark', 'watermark')
-    opt('cameraFixed', 'camera_fixed')
-    opt('seed', 'seed')
     opt('returnLastFrame', 'return_last_frame')
     opt('callbackUrl', 'callback_url')
     opt('serviceTier', 'service_tier')
     opt('priority', 'priority')
     opt('safetyIdentifier', 'safety_identifier')
     opt('executionExpiresAfter', 'execution_expires_after')
+
+    // Declare the omni-reference subtask. An explicit value wins; otherwise
+    // derive it from the classification validate25() already performed. Omitted
+    // for text-to-video and first/last-frame, which sit outside that family.
+    const omni = input.omniReferenceTaskType ?? omniTaskTypeFor(taskType)
+    if (omni !== undefined) body.omni_reference_task_type = omni
 
     if (input.assetIds?.length) {
       const field = input.assetIdField ?? this.portraitAssetIdField

@@ -15,6 +15,7 @@ export {
   NATIVE_LANGUAGES_25,
   REF_ROLES_25,
   SEEDANCE_25_DIMS,
+  OMNI_TASK_TYPES_25,
   SEEDANCE_25_MODEL_ID,
   SEEDANCE_25_OUTPUT_FORMATS,
   SEEDANCE_25_RATIOS,
@@ -22,9 +23,11 @@ export {
   SeedanceValidationError,
   classifyTask25,
   kindForRole,
+  omniTaskTypeFor,
   validate25,
 } from './validator-2-5.js'
 export type {
+  OmniTaskType25,
   RefKind25,
   RefRole25,
   SeedanceOutputFormat25,
