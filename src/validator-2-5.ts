@@ -50,7 +50,16 @@ export const SEEDANCE_25_RATIOS = [
 ] as const
 export type SeedanceRatio25 = (typeof SEEDANCE_25_RATIOS)[number]
 
-// Seedance 2.5 does NOT support 1080p / 4K — only 480p and 720p.
+// Seedance 2.5 accepts 480p and 720p only. The 2.5 tutorial states "Seedance 2.5
+// does not currently support 1080p and 4K resolutions" (re-checked 2026-08-13).
+//
+// The rejection wording has shifted, which may signal a rollout in progress:
+//   2026-08-11: "not valid for model dreamina-seedance-2-5 in t2v"
+//   2026-08-13: "1080p is not supported for this account and model"
+// The second is account-scoped, so 1080p may become available per-account before
+// the docs catch up. Re-test before widening this list — the API still rejected
+// 1080p on 2026-08-13, and accepting it here would turn a synchronous validation
+// error into a failed request.
 export const SEEDANCE_25_RESOLUTIONS = ['480p', '720p'] as const
 export type SeedanceResolution25 = (typeof SEEDANCE_25_RESOLUTIONS)[number]
 
