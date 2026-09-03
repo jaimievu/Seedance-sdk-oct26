@@ -642,6 +642,11 @@ class SeedanceClient:
         fps: float | None = None,
         client_token: str | None = None,
         callback_args: str | None = None,
+        enhance_style: str | None = None,
+        bitrate: int | None = None,
+        bit_depth: int | None = None,
+        callback_url: str | None = None,
+        queue_id: str | None = None,
         force_new: bool = False,
     ) -> UpscaleResult:
         """Submit a video-enhancement (upscale) task. Returns immediately with task_id.
@@ -661,6 +666,11 @@ class SeedanceClient:
             fps=fps,
             client_token=client_token,
             callback_args=callback_args,
+            enhance_style=enhance_style,
+            bitrate=bitrate,
+            bit_depth=bit_depth,
+            callback_url=callback_url,
+            queue_id=queue_id,
             force_new=force_new,
             correlation_id=cid,
         )

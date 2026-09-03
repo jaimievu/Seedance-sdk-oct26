@@ -145,10 +145,15 @@ MEDIAKIT_BASE_URL = os.getenv(
 )
 MEDIAKIT_TOOL_VERSIONS = frozenset({"standard", "professional"})
 MEDIAKIT_SCENES = frozenset({"common", "ugc", "short_series", "aigc", "old_film"})
-MEDIAKIT_RESOLUTIONS = frozenset({"240p", "360p", "480p", "540p", "720p", "1080p", "2k", "4k"})
+MEDIAKIT_RESOLUTIONS = frozenset({"240p", "360p", "480p", "540p", "720p", "1080p", "2k", "4k", "8k"})
 MEDIAKIT_BITRATE_LEVELS = frozenset({"low", "medium", "high"})
-MEDIAKIT_RESOLUTION_LIMIT_RANGE = (128, 2160)
+MEDIAKIT_ENHANCE_STYLES = frozenset({"hd", "natural"})
+MEDIAKIT_BIT_DEPTHS = frozenset({8, 10, 12, 16})
+MEDIAKIT_RESOLUTION_LIMIT_RANGE = (128, 4320)
 MEDIAKIT_FPS_RANGE = (15, 120)
+MEDIAKIT_BITRATE_RANGE = (10, 150000)  # kbps
+# 16-bit depth requires professional + input duration <= this (seconds).
+MEDIAKIT_BIT_DEPTH_16_MAX_DURATION_S = 40
 MEDIAKIT_CLIENT_TOKEN_MAXLEN = 64
 # In-progress statuses vary across docs (running / processing); terminal is fixed.
 MEDIAKIT_TERMINAL_STATUSES: frozenset[str] = frozenset({"completed", "failed"})

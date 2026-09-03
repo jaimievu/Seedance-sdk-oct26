@@ -25,8 +25,9 @@ from pathlib import Path
 from typing import Any
 
 from .config import (
-    MAX_RETRIES, MEDIAKIT_BASE_URL, MEDIAKIT_BITRATE_LEVELS, MEDIAKIT_CACHE_PATH,
-    MEDIAKIT_CACHE_TTL, MEDIAKIT_CLIENT_TOKEN_MAXLEN, MEDIAKIT_FPS_RANGE,
+    MAX_RETRIES, MEDIAKIT_BASE_URL, MEDIAKIT_BITRATE_LEVELS, MEDIAKIT_BITRATE_RANGE,
+    MEDIAKIT_BIT_DEPTHS, MEDIAKIT_CACHE_PATH, MEDIAKIT_CACHE_TTL,
+    MEDIAKIT_CLIENT_TOKEN_MAXLEN, MEDIAKIT_ENHANCE_STYLES, MEDIAKIT_FPS_RANGE,
     MEDIAKIT_RESOLUTION_LIMIT_RANGE, MEDIAKIT_RESOLUTIONS, MEDIAKIT_SCENES,
     MEDIAKIT_TOOL_VERSIONS, POLL_TIMEOUT, SUBMIT_TIMEOUT,
 )
@@ -130,6 +131,9 @@ class MediaKitClient:
         bitrate_level: str | None,
         fps: float | None,
         client_token: str | None,
+        enhance_style: str | None = None,
+        bitrate: int | None = None,
+        bit_depth: int | None = None,
     ) -> None:
         if not video_url:
             raise ValidationError("video_url is required.")
@@ -162,6 +166,27 @@ class MediaKitClient:
             lo, hi = MEDIAKIT_FPS_RANGE
             if not lo <= fps <= hi:
                 raise ValidationError(f"Invalid fps {fps}. Must be in [{lo}, {hi}].")
+        if enhance_style is not None and enhance_style not in MEDIAKIT_ENHANCE_STYLES:
+            raise ValidationError(
+                f"Invalid enhance_style {enhance_style!r}. "
+                f"Must be one of: {', '.join(sorted(MEDIAKIT_ENHANCE_STYLES))}"
+            )
+        if bitrate is not None:
+            lo, hi = MEDIAKIT_BITRATE_RANGE
+            if not lo <= bitrate <= hi:
+                raise ValidationError(
+                    f"Invalid bitrate {bitrate}. Must be in [{lo}, {hi}] kbps."
+                )
+        if bit_depth is not None:
+            if bit_depth not in MEDIAKIT_BIT_DEPTHS:
+                raise ValidationError(
+                    f"Invalid bit_depth {bit_depth}. "
+                    f"Must be one of: {', '.join(str(b) for b in sorted(MEDIAKIT_BIT_DEPTHS))}"
+                )
+            if bit_depth != 8 and tool_version != "professional":
+                raise ValidationError(
+                    "bit_depth other than 8 requires tool_version='professional'."
+                )
         if scene is not None:
             if tool_version != "standard":
                 raise ValidationError(
@@ -193,6 +218,11 @@ class MediaKitClient:
         fps: float | None = None,
         client_token: str | None = None,
         callback_args: str | None = None,
+        enhance_style: str | None = None,
+        bitrate: int | None = None,
+        bit_depth: int | None = None,
+        callback_url: str | None = None,
+        queue_id: str | None = None,
         force_new: bool = False,
         correlation_id: str = "",
     ) -> dict[str, Any]:
@@ -200,10 +230,15 @@ class MediaKitClient:
 
         Adds an ``idempotent_hit`` boolean to the returned dict when the result
         came from the local cache instead of a fresh API call.
+
+        Note: bit_depth=16 requires tool_version='professional' and an input
+        video no longer than 40s; the server processes 16-bit tasks serially
+        and ignores bitrate/bitrate_level for them.
         """
         self._validate(
             video_url, tool_version, scene, resolution, resolution_limit,
             bitrate_level, fps, client_token,
+            enhance_style=enhance_style, bitrate=bitrate, bit_depth=bit_depth,
         )
 
         # Resolve the idempotency token: explicit > deterministic (+optional salt).
@@ -218,6 +253,9 @@ class MediaKitClient:
                 "resolution_limit": resolution_limit,
                 "bitrate_level": bitrate_level,
                 "fps": fps,
+                "enhance_style": enhance_style,
+                "bitrate": bitrate,
+                "bit_depth": bit_depth,
             }
             token = make_client_token(core)
             if force_new:
@@ -241,8 +279,18 @@ class MediaKitClient:
             payload["bitrate_level"] = bitrate_level
         if fps is not None:
             payload["fps"] = fps
+        if enhance_style is not None:
+            payload["enhance_style"] = enhance_style
+        if bitrate is not None:
+            payload["bitrate"] = bitrate
+        if bit_depth is not None:
+            payload["bit_depth"] = bit_depth
         if callback_args is not None:
             payload["callback_args"] = callback_args
+        if callback_url is not None:
+            payload["callback_url"] = callback_url
+        if queue_id is not None:
+            payload["queue_id"] = queue_id
         payload["client_token"] = token
 
         logger.info(
