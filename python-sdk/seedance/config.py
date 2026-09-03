@@ -33,7 +33,7 @@ MODELS: dict[str, dict] = {
     "dreamina-seedance-2-0-260128": {
         "label": "Seedance 2.0 Standard",
         "alias": "standard",
-        "resolutions": ["480p", "720p", "1080p", "2k", "4k"],
+        "resolutions": ["480p", "720p", "1080p", "4k"],
         "ratios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "adaptive"],
         "duration_range": [4, 15],
         "supports_first_frame": True,
@@ -46,7 +46,7 @@ MODELS: dict[str, dict] = {
     "dreamina-seedance-2-0-fast-260128": {
         "label": "Seedance 2.0 Fast",
         "alias": "fast",
-        "resolutions": ["480p", "720p", "1080p", "2k", "4k"],
+        "resolutions": ["480p", "720p", "1080p", "4k"],
         "ratios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "adaptive"],
         "duration_range": [4, 15],
         "supports_first_frame": True,
