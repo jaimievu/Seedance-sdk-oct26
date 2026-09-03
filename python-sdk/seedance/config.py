@@ -33,7 +33,7 @@ MODELS: dict[str, dict] = {
     "dreamina-seedance-2-0-260128": {
         "label": "Seedance 2.0 Standard",
         "alias": "standard",
-        "resolutions": ["480p", "720p", "1080p"],
+        "resolutions": ["480p", "720p", "1080p", "2k", "4k"],
         "ratios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "adaptive"],
         "duration_range": [4, 15],
         "supports_first_frame": True,
@@ -46,7 +46,7 @@ MODELS: dict[str, dict] = {
     "dreamina-seedance-2-0-fast-260128": {
         "label": "Seedance 2.0 Fast",
         "alias": "fast",
-        "resolutions": ["480p", "720p", "1080p"],
+        "resolutions": ["480p", "720p", "1080p", "2k", "4k"],
         "ratios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "adaptive"],
         "duration_range": [4, 15],
         "supports_first_frame": True,
@@ -59,8 +59,8 @@ MODELS: dict[str, dict] = {
     "dreamina-seedance-2-5-260628": {
         "label": "Seedance 2.5",
         "alias": "v2.5",
-        # 2.5 supports only 480p / 720p (no 1080p / 4K).
-        "resolutions": ["480p", "720p"],
+        # 2.5 supports up to 1080p (480p / 720p / 1080p).
+        "resolutions": ["480p", "720p", "1080p"],
         "ratios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "adaptive"],
         # Up to 30s coherent generation; -1 = auto.
         "duration_range": [4, 30],
