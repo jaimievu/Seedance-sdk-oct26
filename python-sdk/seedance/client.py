@@ -9,7 +9,7 @@ from .asset import AssetClient
 from .config import (
     BASE_URL, DEFAULT_MODEL, FAST_MODEL, INCLUDE_RAW,
     MAX_REFERENCE_AUDIO, MAX_REFERENCE_IMAGES, MAX_REFERENCE_VIDEOS,
-    MODELS, PAGE_SIZE_MAX, POLL_TIMEOUT, SEEDANCE_25_MODEL, SUBMIT_TIMEOUT,
+    MODELS, PAGE_SIZE_MAX, POLL_TIMEOUT, SEEDANCE_25_MODEL, SEEDANCE_MINI_MODEL, SUBMIT_TIMEOUT,
     TERMINAL_STATUSES, TOS_DEFAULT_BUCKET, TOS_ENDPOINT, TOS_REGION,
     __version__, model_caps, model_ref_caps,
 )
@@ -110,6 +110,8 @@ class SeedanceClient:
             m = model.strip().lower()
             if m in ("2.5", "v2.5", "seedance-2.5", "seedance2.5"):
                 return SEEDANCE_25_MODEL
+            if m in ("mini", "2.0-mini", "seedance-2.0-mini", "seedance2.0mini"):
+                return SEEDANCE_MINI_MODEL
             for mid, caps in MODELS.items():
                 if m == mid or m == str(caps.get("alias", "")).lower():
                     return mid

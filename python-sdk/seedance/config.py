@@ -13,6 +13,8 @@ FAST_MODEL = "dreamina-seedance-2-0-fast-260128"
 # Seedance 2.5: 30s coherent generation, up to 50 refs, mov output, audio-only
 # refs, and task-type constraints (adaptive ratio / -1 duration on edit/extend).
 SEEDANCE_25_MODEL = "dreamina-seedance-2-5-260628"
+# Seedance 2.0 Mini: lower-cost 2.0 variant, up to 720p.
+SEEDANCE_MINI_MODEL = "dreamina-seedance-2-0-mini-260615"
 
 SUBMIT_TIMEOUT = int(os.getenv("SEEDANCE_SUBMIT_TIMEOUT", "30"))
 POLL_TIMEOUT = int(os.getenv("SEEDANCE_POLL_TIMEOUT", "15"))
@@ -47,6 +49,20 @@ MODELS: dict[str, dict] = {
         "label": "Seedance 2.0 Fast",
         "alias": "fast",
         "resolutions": ["480p", "720p", "1080p", "4k"],
+        "ratios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "adaptive"],
+        "duration_range": [4, 15],
+        "supports_first_frame": True,
+        "supports_last_frame": False,
+        "supports_camerafixed": True,
+        "supports_seed": True,
+        "max_references": {"images": 9, "videos": 3, "audios": 3, "total": 15},
+        "supports_audio_only": False,
+    },
+    "dreamina-seedance-2-0-mini-260615": {
+        "label": "Seedance 2.0 Mini",
+        "alias": "mini",
+        # Mini supports up to 720p (480p / 720p).
+        "resolutions": ["480p", "720p"],
         "ratios": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "adaptive"],
         "duration_range": [4, 15],
         "supports_first_frame": True,
