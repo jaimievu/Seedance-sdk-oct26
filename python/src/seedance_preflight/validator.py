@@ -157,6 +157,13 @@ def _detect_version(model: str) -> str:
     return "unknown"
 
 
+def _has_draft_task(content: Any) -> bool:
+    """True if content carries a draft_task part (draft mode step 2)."""
+    if isinstance(content, list):
+        return any(isinstance(p, dict) and p.get("type") == "draft_task" for p in content)
+    return False
+
+
 # ─── The check ───────────────────────────────────────────────────────────────
 def check(request: Dict[str, Any]) -> PreflightResult:
     """Validate a ModelArk video-generation request body.
@@ -184,6 +191,27 @@ def check(request: Dict[str, Any]) -> PreflightResult:
     vids = sum(1 for r in roles if _kind_of_role(r) == "video")
     auds = sum(1 for r in roles if _kind_of_role(r) == "audio")
     total = len(roles)
+
+    draft = request.get("draft") is True
+
+    # ── Draft mode, step 2: final-from-draft ──
+    if _has_draft_task(request.get("content")):
+        fv: List[str] = []
+        if draft:
+            fv.append("final-from-draft cannot also set draft=true")
+        if resolution is not None and resolution != "1080p":
+            fv.append("final-from-draft only supports resolution='1080p' (got '%s')" % resolution)
+        if total:
+            fv.append("final-from-draft takes no references")
+        if prompt:
+            fv.append("final-from-draft takes no prompt (reused from the draft task)")
+        for key, label in (("ratio", "ratio"), ("duration", "duration"), ("seed", "seed"), ("generate_audio", "generate_audio")):
+            if request.get(key) is not None:
+                fv.append("final-from-draft must omit %s (reused from the draft task)" % label)
+        return PreflightResult(
+            ok=len(fv) == 0, version=version, task_type="final_from_draft",
+            violations=fv, warnings=warnings,
+        )
 
     caps = CAPS_25 if version != "2.0" else CAPS_20
     if imgs > caps["images"]:
@@ -223,7 +251,7 @@ def check(request: Dict[str, Any]) -> PreflightResult:
                 "unrecognized model id '%s' — checked against Seedance 2.5 rules" % model
             )
         _check_25(
-            violations, task_type, ratio, duration, resolution, output_format
+            violations, task_type, ratio, duration, resolution, output_format, draft
         )
 
     return PreflightResult(
@@ -235,7 +263,7 @@ def check(request: Dict[str, Any]) -> PreflightResult:
     )
 
 
-def _check_25(violations, task_type, ratio, duration, resolution, output_format):
+def _check_25(violations, task_type, ratio, duration, resolution, output_format, draft=False):
     if ratio is not None and ratio not in RATIOS_25:
         violations.append(
             "invalid ratio '%s'; must be one of %s"
@@ -245,6 +273,9 @@ def _check_25(violations, task_type, ratio, duration, resolution, output_format)
         violations.append(
             "invalid resolution '%s'; Seedance 2.5 supports 480p, 720p, 1080p (no 4K)" % resolution
         )
+    # Draft mode step 1 can only produce 480p.
+    if draft and resolution is not None and resolution != "480p":
+        violations.append("draft mode only supports resolution='480p' (got '%s')" % resolution)
     if (
         duration is not None
         and duration != AUTO_DURATION

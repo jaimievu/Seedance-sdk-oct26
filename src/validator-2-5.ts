@@ -122,6 +122,7 @@ export type TaskType25 =
   | 'video_edit'
   | 'video_extend'
   | 'first_last_frame'
+  | 'final_from_draft' // step 2 of draft mode: render a 1080p final from a draft task id
 
 const EDIT_TRIGGERS = [
   /\bedit(?:s|ed|ing)?\s+(?:the\s+)?video\b/i,
@@ -175,7 +176,10 @@ export interface SeedanceTaskInput25 {
   priority?: number
   safetyIdentifier?: string
   executionExpiresAfter?: number
+  /** Draft mode step 1: generate a cheap 480p preview. resolution must be 480p. */
   draft?: boolean
+  /** Draft mode step 2: render the 1080p final from this draft task id (no refs/prompt). */
+  draftTaskId?: string
   /** Trusted private-library asset ids (real-human / virtual portrait). */
   assetIds?: string[]
   /** Field name for asset ids (defaults to the client's configured field). */
@@ -202,6 +206,25 @@ export function validate25(input: SeedanceTaskInput25): { taskType: TaskType25 }
   const v: string[] = []
   const refs = input.refs ?? []
   const prompt = (input.prompt ?? '').trim()
+
+  // ── Draft mode, step 2: final-from-draft ──
+  if (input.draftTaskId) {
+    if (input.draft) v.push('final-from-draft cannot also set draft=true (omit draft for step 2)')
+    if (input.resolution !== undefined && input.resolution !== '1080p') {
+      v.push(`final-from-draft only supports resolution='1080p' (got '${input.resolution}')`)
+    }
+    if (refs.length) v.push('final-from-draft takes no references — the draft supplies all input assets')
+    if (prompt) v.push('final-from-draft takes no prompt — it is reused from the draft task')
+    for (const [field, label] of [
+      ['ratio', 'ratio'], ['duration', 'duration'], ['seed', 'seed'],
+      ['generateAudio', 'generate_audio'],
+    ] as const) {
+      if (input[field] !== undefined) v.push(`final-from-draft must omit ${label} (reused from the draft task)`)
+    }
+    if (v.length) throw new SeedanceValidationError(v)
+    return { taskType: 'final_from_draft' }
+  }
+
   const taskType = classifyTask25(prompt, refs)
 
   if (!prompt && taskType !== 'first_last_frame' && refs.length === 0) {
@@ -261,7 +284,10 @@ export function validate25(input: SeedanceTaskInput25): { taskType: TaskType25 }
   }
   void vids // referenced above for cap check; kept for future rules
 
-  if (input.draft) v.push('draft mode is not supported on Seedance 2.5')
+  // ── Draft mode, step 1: 480p preview only ──
+  if (input.draft && input.resolution !== undefined && input.resolution !== '480p') {
+    v.push(`draft mode only supports resolution='480p' (got '${input.resolution}')`)
+  }
 
   if (v.length) throw new SeedanceValidationError(v)
   return { taskType }

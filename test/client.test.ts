@@ -74,6 +74,37 @@ describe('Seedance25 client (end-to-end with a stub fetch)', () => {
     expect(seen.content[1]).toMatchObject({ type: 'video_url', role: 'reference_video' })
   })
 
+  it('draft() sends draft=true at 480p (step 1)', async () => {
+    let seen: any
+    const fakeFetch = stubFetch((_url, init) => {
+      seen = JSON.parse(String(init.body ?? '{}'))
+      return { status: 200, body: { id: 'cgt-draft' } }
+    })
+    const s = new Seedance25({ apiKey: 'k', fetch: fakeFetch })
+    const job = await s.draft({ prompt: 'A cat' })
+    expect(job.taskId).toBe('cgt-draft')
+    expect(seen.draft).toBe(true)
+    expect(seen.resolution).toBe('480p')
+  })
+
+  it('finalFromDraft() posts a draft_task at 1080p with no reused params (step 2)', async () => {
+    let seen: any
+    const fakeFetch = stubFetch((_url, init) => {
+      seen = JSON.parse(String(init.body ?? '{}'))
+      return { status: 200, body: { id: 'cgt-final' } }
+    })
+    const s = new Seedance25({ apiKey: 'k', fetch: fakeFetch })
+    const job = await s.finalFromDraft('cgt-draft', { outputFormat: 'mov' })
+    expect(job.taskId).toBe('cgt-final')
+    expect(job.taskType).toBe('final_from_draft')
+    expect(seen.resolution).toBe('1080p')
+    expect(seen.output_format).toBe('mov')
+    expect(seen.content[0]).toMatchObject({ type: 'draft_task', draft_task: { id: 'cgt-draft' } })
+    expect(seen).not.toHaveProperty('prompt')
+    expect(seen).not.toHaveProperty('duration')
+    expect(seen).not.toHaveProperty('draft')
+  })
+
   it('surfaces ModelArk error code from HttpError body', async () => {
     const fakeFetch = stubFetch(() => ({
       status: 400,

@@ -115,7 +115,13 @@ export class Seedance25 {
    */
   async createTask(input: SeedanceTaskInput25): Promise<SeedanceJob25> {
     const { taskType } = validate25(input)
-    const { content, indexMap } = buildContent25(input.prompt ?? '', input.refs)
+
+    // Draft mode step 2: content is just the draft_task reference; the model
+    // reuses the draft's prompt/assets/seed/audio/ratio/duration.
+    const finalFromDraft = !!input.draftTaskId
+    const { content, indexMap } = finalFromDraft
+      ? { content: [{ type: 'draft_task', draft_task: { id: input.draftTaskId } }], indexMap: {} as Record<string, string> }
+      : buildContent25(input.prompt ?? '', input.refs)
 
     const body: Record<string, unknown> = {
       model: input.model || this.modelId,
@@ -124,6 +130,14 @@ export class Seedance25 {
     const opt = <K extends keyof SeedanceTaskInput25>(k: K, apiName: string): void => {
       if (input[k] !== undefined) (body as any)[apiName] = input[k]
     }
+    if (finalFromDraft) {
+      // Only resolution (1080p) and output knobs are allowed in step 2.
+      body.resolution = input.resolution ?? '1080p'
+      opt('outputFormat', 'output_format')
+      opt('watermark', 'watermark')
+      opt('callbackUrl', 'callback_url')
+      opt('returnLastFrame', 'return_last_frame')
+    } else {
     opt('ratio', 'ratio')
     opt('duration', 'duration')
     opt('resolution', 'resolution')
@@ -138,6 +152,8 @@ export class Seedance25 {
     opt('priority', 'priority')
     opt('safetyIdentifier', 'safety_identifier')
     opt('executionExpiresAfter', 'execution_expires_after')
+    opt('draft', 'draft')
+    }
 
     if (input.assetIds?.length) {
       const field = input.assetIdField ?? this.portraitAssetIdField
@@ -301,6 +317,49 @@ export class Seedance25 {
       duration: args.duration ?? AUTO_DURATION_25,
       resolution: args.resolution,
       generateAudio: args.generateAudio,
+    })
+  }
+
+  // ─── Draft mode (two-step: cheap 480p preview → 1080p final) ──────────────
+
+  /**
+   * Step 1 — generate a 480p DRAFT preview. The returned taskId is the draft
+   * task id (valid 7 days); pass it to finalFromDraft() for the 1080p final.
+   */
+  draft(args: {
+    prompt: string
+    refs?: SeedanceRef25[]
+    ratio?: SeedanceRatio25
+    duration?: number
+    generateAudio?: boolean
+  }) {
+    return this.createTask({
+      prompt: args.prompt,
+      refs: args.refs,
+      ratio: args.ratio ?? '16:9',
+      duration: args.duration ?? AUTO_DURATION_25,
+      resolution: '480p', // draft step is 480p-only
+      generateAudio: args.generateAudio,
+      draft: true,
+    })
+  }
+
+  /**
+   * Step 2 — render the 1080p FINAL from a draft task id. The model reuses the
+   * draft's prompt, assets, seed, audio, ratio and duration; only output knobs
+   * may be set here.
+   */
+  finalFromDraft(
+    draftTaskId: string,
+    opts?: { outputFormat?: SeedanceOutputFormat25; watermark?: boolean; callbackUrl?: string },
+  ) {
+    return this.createTask({
+      prompt: '',
+      draftTaskId,
+      resolution: '1080p',
+      outputFormat: opts?.outputFormat,
+      watermark: opts?.watermark,
+      callbackUrl: opts?.callbackUrl,
     })
   }
 }

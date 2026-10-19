@@ -110,8 +110,17 @@ describe('validate25', () => {
     }))
     expect(() => validate25({ prompt: 'x', refs, ratio: '16:9' })).toThrow(/too many images/)
   })
-  it('rejects draft mode', () => {
-    expect(() => validate25({ prompt: 'x', draft: true })).toThrow(/draft/)
+  it('accepts draft mode at 480p, rejects draft at other resolutions', () => {
+    expect(validate25({ prompt: 'x', draft: true, resolution: '480p' }).taskType).toBe('text_to_video')
+    expect(validate25({ prompt: 'x', draft: true }).taskType).toBe('text_to_video') // 480p implied
+    expect(() => validate25({ prompt: 'x', draft: true, resolution: '720p' })).toThrow(/480p/)
+  })
+
+  it('final-from-draft requires 1080p and no reused params', () => {
+    expect(validate25({ prompt: '', draftTaskId: 'cgt-abc' }).taskType).toBe('final_from_draft')
+    expect(() => validate25({ prompt: '', draftTaskId: 'cgt-abc', resolution: '720p' })).toThrow(/1080p/)
+    expect(() => validate25({ prompt: 'hi', draftTaskId: 'cgt-abc' })).toThrow(/no prompt/)
+    expect(() => validate25({ prompt: '', draftTaskId: 'cgt-abc', duration: 8 })).toThrow(/omit duration/)
   })
 })
 

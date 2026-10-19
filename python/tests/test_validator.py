@@ -152,5 +152,34 @@ class TestAssert(unittest.TestCase):
         self.assertTrue(any("unrecognized" in w for w in r.warnings))
 
 
+class TestDraftMode(unittest.TestCase):
+    def test_draft_480p_ok(self):
+        r = check(body(SEEDANCE_25_MODEL_ID, [text("a cat")], resolution="480p", draft=True))
+        self.assertTrue(r.ok, r.report())
+
+    def test_draft_non_480p_rejected(self):
+        r = check(body(SEEDANCE_25_MODEL_ID, [text("a cat")], resolution="720p", draft=True))
+        self.assertFalse(r.ok)
+        self.assertTrue(any("480p" in v for v in r.violations))
+
+    def test_final_from_draft_ok(self):
+        content = [{"type": "draft_task", "draft_task": {"id": "cgt-abc"}}]
+        r = check(body(SEEDANCE_25_MODEL_ID, content, resolution="1080p"))
+        self.assertTrue(r.ok, r.report())
+        self.assertEqual(r.task_type, "final_from_draft")
+
+    def test_final_from_draft_requires_1080p(self):
+        content = [{"type": "draft_task", "draft_task": {"id": "cgt-abc"}}]
+        r = check(body(SEEDANCE_25_MODEL_ID, content, resolution="720p"))
+        self.assertFalse(r.ok)
+        self.assertTrue(any("1080p" in v for v in r.violations))
+
+    def test_final_from_draft_rejects_reused_params(self):
+        content = [{"type": "draft_task", "draft_task": {"id": "cgt-abc"}}]
+        r = check(body(SEEDANCE_25_MODEL_ID, content, resolution="1080p", duration=8))
+        self.assertFalse(r.ok)
+        self.assertTrue(any("omit duration" in v for v in r.violations))
+
+
 if __name__ == "__main__":
     unittest.main()
