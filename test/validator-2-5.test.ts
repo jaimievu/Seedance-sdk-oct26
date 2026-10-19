@@ -50,9 +50,12 @@ describe('validate25', () => {
       'text_to_video',
     )
   })
-  it('rejects 1080p / 4k (2.5 only supports 480p and 720p)', () => {
+  it('accepts 1080p (2.5 supports up to 1080p) but rejects 4k', () => {
+    expect(validate25({ prompt: 'A cat', ratio: '16:9', duration: 8, resolution: '1080p' }).taskType).toBe(
+      'text_to_video',
+    )
     expect(() =>
-      validate25({ prompt: 'A cat', ratio: '16:9', duration: 8, resolution: '1080p' as any }),
+      validate25({ prompt: 'A cat', ratio: '16:9', duration: 8, resolution: '4k' as any }),
     ).toThrowError(SeedanceValidationError)
   })
   it('enforces adaptive ratio + -1 duration on video_edit', () => {

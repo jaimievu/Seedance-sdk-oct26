@@ -83,10 +83,12 @@ class TestCheck25(unittest.TestCase):
         self.assertIn("adaptive", joined)
         self.assertIn("duration=-1", joined)
 
-    def test_1080p_rejected(self):
-        r = check(body(SEEDANCE_25_MODEL_ID, [text("x")], ratio="16:9", resolution="1080p"))
-        self.assertFalse(r.ok)
-        self.assertTrue(any("480p and 720p" in v for v in r.violations))
+    def test_1080p_ok_but_4k_rejected(self):
+        # 2.5 supports up to 1080p (10-bit / H.265), but not 4K.
+        ok = check(body(SEEDANCE_25_MODEL_ID, [text("x")], ratio="16:9", resolution="1080p"))
+        self.assertTrue(ok.ok, ok.report())
+        bad = check(body(SEEDANCE_25_MODEL_ID, [text("x")], ratio="16:9", resolution="4k"))
+        self.assertFalse(bad.ok)
 
     def test_audio_only_ok_on_25(self):
         r = check(

@@ -50,8 +50,9 @@ export const SEEDANCE_25_RATIOS = [
 ] as const
 export type SeedanceRatio25 = (typeof SEEDANCE_25_RATIOS)[number]
 
-// Seedance 2.5 does NOT support 1080p / 4K — only 480p and 720p.
-export const SEEDANCE_25_RESOLUTIONS = ['480p', '720p'] as const
+// Seedance 2.5 supports up to 1080p (no 4K). 1080p output is 10-bit color depth
+// + H.265/HEVC encoding (per the 2.5 tutorial, updated 2026-09-15).
+export const SEEDANCE_25_RESOLUTIONS = ['480p', '720p', '1080p'] as const
 export type SeedanceResolution25 = (typeof SEEDANCE_25_RESOLUTIONS)[number]
 
 export const SEEDANCE_25_OUTPUT_FORMATS = ['mp4', 'mov'] as const
@@ -77,6 +78,14 @@ export const SEEDANCE_25_DIMS: Record<
     '3:4':  [834, 1112],
     '9:16': [720, 1280],
     '21:9': [1470, 630],
+  },
+  '1080p': {
+    '16:9': [1920, 1080],
+    '4:3':  [1664, 1248],
+    '1:1':  [1440, 1440],
+    '3:4':  [1248, 1664],
+    '9:16': [1080, 1920],
+    '21:9': [2206, 946],
   },
 }
 

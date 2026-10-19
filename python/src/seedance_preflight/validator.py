@@ -31,7 +31,7 @@ _SEEDANCE_20_IDS = {
 # ─── Constants ───────────────────────────────────────────────────────────────
 RATIOS_25 = {"21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "adaptive"}
 RATIOS_20 = {"21:9", "16:9", "4:3", "1:1", "3:4", "9:16"}  # no 'adaptive'
-RES_25 = {"480p", "720p"}
+RES_25 = {"480p", "720p", "1080p"}  # 2.5 1080p = 10-bit / H.265 (no 4K)
 RES_20 = {"480p", "720p", "1080p", "4k"}
 OUTPUT_FORMATS_25 = {"mp4", "mov"}
 
@@ -243,7 +243,7 @@ def _check_25(violations, task_type, ratio, duration, resolution, output_format)
         )
     if resolution is not None and resolution not in RES_25:
         violations.append(
-            "invalid resolution '%s'; Seedance 2.5 only supports 480p and 720p" % resolution
+            "invalid resolution '%s'; Seedance 2.5 supports 480p, 720p, 1080p (no 4K)" % resolution
         )
     if (
         duration is not None
